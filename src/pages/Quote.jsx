@@ -18,7 +18,7 @@ const newRef = () => `FW-${Math.floor(1000 + Math.random() * 9000)}`;
 
 // Which extra ID each contact app needs
 const HANDLE = {
-  WeChat: { label: 'Your WeChat ID', type: 'text', key: 'WeChat ID' },
+  WeChat: { label: 'Your WeChat ID', hint: 'Optional. At the end you’ll add us on WeChat with your code.', type: 'text', key: 'WeChat ID', optional: true },
   WhatsApp: { label: 'WhatsApp number', hint: 'Leave blank if it’s the same as your phone.', type: 'tel', key: 'WhatsApp number', optional: true },
 };
 
@@ -113,35 +113,84 @@ function PlanUpload({ file, setFile, planLater, setPlanLater, error }) {
   );
 }
 
-function SendScreen({ values, file, onEdit }) {
-  const [copied, setCopied] = useState('');
-  const text = summary(values, file);
-  const mail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(`Quote request ${values.ref}: ${values.name.trim()}`)}&body=${encodeURIComponent(text)}`;
-  const whatsapp = `https://wa.me/${CONTACT.whatsapp.number}?text=${encodeURIComponent(`Hi NYC FlexWall, I'd like a quote.\n\n${text}`)}`;
+function CopyButton({ text, label, variant = 'ghost' }) {
+  const [msg, setMsg] = useState('');
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`To: ${CONTACT.email}\n\n${text}`); setCopied('Copied'); }
-    catch { setCopied('Select the text above to copy'); }
+    try { await navigator.clipboard.writeText(text); setMsg('Copied'); }
+    catch { setMsg('Copy didn’t work, select the text instead'); }
+    setTimeout(() => setMsg(''), 2500);
   };
+  return <Button variant={variant} onClick={copy}>{msg || label}</Button>;
+}
+
+function Step({ n, title, children }) {
+  return (
+    <li className="grid grid-cols-[32px_1fr] gap-3">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-[0.95rem] font-bold text-white">{n}</span>
+      <div className="grid gap-2.5 pt-0.5"><p className="font-semibold">{title}</p>{children}</div>
+    </li>
+  );
+}
+
+function SendScreen({ values, file, onEdit }) {
+  const text = summary(values, file);
+  const code = values.ref;
+  const mail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(`Quote request ${code}: ${values.name.trim()}`)}&body=${encodeURIComponent(text)}`;
+  const whatsapp = `https://wa.me/${CONTACT.whatsapp.number}?text=${encodeURIComponent(`Hi NYC FlexWall, I'd like a quote.\n\n${text}`)}`;
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
+  const attach = file && <> Attach your floor plan, <b className="font-semibold text-ink">{file.name}</b>, in the chat or email.</>;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <div ref={ref} tabIndex={-1} className="outline-none">
-        <p className="mb-3 inline-flex flex-wrap items-baseline gap-2 rounded-[12px] bg-brand-tint px-4 py-2.5 text-[0.95rem]">Your reference <b className="text-[1.25rem] font-bold tracking-wide text-brand">{values.ref}</b> <span className="text-muted">Mention it if you call or text.</span></p>
-        <h2 className="text-[1.6rem] font-bold leading-tight">One more step: send it to us</h2>
-        <p className="mt-2 text-muted">
-          Online sending isn't connected yet, so pick how to send your request. It's already written for you.
-          {file && <> Please attach your floor plan, <b className="font-semibold text-ink">{file.name}</b>, before you send.</>}
-        </p>
+        <p className="mb-3 inline-flex flex-wrap items-baseline gap-2 rounded-[12px] bg-brand-tint px-4 py-2.5 text-[0.95rem]">Your code <b className="text-[1.35rem] font-bold tracking-wide text-brand">{code}</b> <span className="text-muted">This is how we find your request.</span></p>
+        <h2 className="text-[1.6rem] font-bold leading-tight">Last step: send it to us</h2>
       </div>
-      <pre className="whitespace-pre-wrap rounded-[14px] bg-sheet p-4 font-sans text-[0.95rem] leading-relaxed">{text}</pre>
-      <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
-        <ButtonLink href={whatsapp}><Icon name="whatsapp" /> Send on WhatsApp</ButtonLink>
-        <ButtonLink href={mail} variant="ghost"><Icon name="mail" /> Send by email</ButtonLink>
-        <Button variant="ghost" onClick={copy}>{copied || 'Copy details'}</Button>
-      </div>
-      <p className="text-[0.9rem] text-muted">Prefer WeChat? Copy the details and paste them into WeChat. We reply within 24 hours{values.app === 'Phone call' ? ' and call you with a price' : ''}.</p>
+
+      {values.app === 'WeChat' && (
+        <ol className="grid gap-5">
+          <Step n="1" title="Add us on WeChat">
+            {CONTACT.wechat.qr && <img src={CONTACT.wechat.qr} alt="NYC FlexWall WeChat QR code" className="h-40 w-40 rounded-lg border border-rule" />}
+            <p className="text-muted">WeChat ID: <b className="font-semibold text-ink">{CONTACT.wechat.id}</b></p>
+            <div><CopyButton text={CONTACT.wechat.id} label="Copy WeChat ID" /></div>
+          </Step>
+          <Step n="2" title={<>In the friend request note, write <span className="text-brand">{code}</span></>}>
+            <p className="text-muted">So we know it's you and can accept right away.</p>
+            <div><CopyButton text={code} label="Copy code" /></div>
+          </Step>
+          <Step n="3" title="Once we accept, paste your details">
+            <p className="text-muted">So everything is in the chat.{attach}</p>
+            <div><CopyButton text={text} label="Copy my details" /></div>
+          </Step>
+        </ol>
+      )}
+
+      {values.app === 'WhatsApp' && (
+        <div className="grid gap-3">
+          <p className="text-muted">Tap below. WhatsApp opens with your code and answers already written, so just press send.{attach}</p>
+          <div className="grid sm:flex"><ButtonLink href={whatsapp}><Icon name="whatsapp" /> Open WhatsApp and send</ButtonLink></div>
+        </div>
+      )}
+
+      {(values.app === 'Email' || values.app === 'Phone call') && (
+        <div className="grid gap-3">
+          <p className="text-muted">
+            Tap below. Your email app opens with everything written, so just press send.{attach}
+            {values.app === 'Phone call' && <> We'll call you at <b className="font-semibold text-ink">{values.phone}</b> with a price.</>}
+          </p>
+          <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+            <ButtonLink href={mail}><Icon name="mail" /> Send by email</ButtonLink>
+            <ButtonLink href={whatsapp} variant="ghost"><Icon name="whatsapp" /> Send on WhatsApp instead</ButtonLink>
+          </div>
+        </div>
+      )}
+
+      <details className="rounded-[14px] bg-sheet p-4">
+        <summary className="cursor-pointer font-medium">See what we'll get</summary>
+        <pre className="mt-3 whitespace-pre-wrap font-sans text-[0.95rem] leading-relaxed">{text}</pre>
+      </details>
+      <p className="text-[0.9rem] text-muted">We reply within 24 hours. Can't send it? Call {CONTACT.phoneMain.display} or 中文 {CONTACT.phoneChinese.display} and say your code.</p>
       <button type="button" onClick={onEdit} className="justify-self-start text-[0.95rem] font-medium text-brand hover:underline">← Edit my answers</button>
     </div>
   );
