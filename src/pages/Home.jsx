@@ -3,6 +3,7 @@ import { CONTACT, WALL_TYPES, PEOPLE, STEPS, PHOTOS, FAQ } from '../data/site.js
 import { ButtonLink, SectionHead, Check, Icon } from '../components/ui.jsx';
 import FloorPlanDemo from '../components/FloorPlanDemo.jsx';
 import QuoteStart from '../components/QuoteStart.jsx';
+import Reviews from '../components/Reviews.jsx';
 
 function Hero() {
   const facts = [
@@ -194,6 +195,7 @@ export default function Home({ draft, onStartQuote }) {
       <People />
       <How />
       <Work />
+      <Reviews />
       <Faq />
       <ClosingBand />
     </>

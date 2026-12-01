@@ -62,6 +62,16 @@ export const PHOTOS = [
   { src: './img/bookshelf-wall.webp', cat: 'shelf', alt: 'Bookshelf wall with a closet and door' },
 ];
 
+// Real customer reviews only. Ask the customer first, and use first name + last initial.
+// The reviews section stays hidden until this list has at least one review.
+// Example:
+// { quote: 'Built in under 3 hours, looks like it was always there.', original: '', // original = their words in Chinese, if translated
+//   name: 'Amy C.', area: 'Long Island City', wall: 'Bookshelf wall', stars: 5, source: 'Google' },
+export const REVIEWS = [];
+
+// Link where customers can leave a review (e.g. your Google review link). Empty = no button.
+export const REVIEW_LINK = '';
+
 export const FAQ = [
   ['How long does it take to build?', 'Most walls take about 2 to 3 hours. It depends on the size of the wall and your floor plan.'],
   ['Will it damage my apartment?', 'The wall is freestanding. Nothing is screwed or nailed into your walls, floor or ceiling.'],
