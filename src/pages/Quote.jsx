@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/site.js';
 import { Button, ButtonLink, Icon } from '../components/ui.jsx';
+import { submitQuote } from '../lib/submit.js';
 import { WALL_CHOICES, CONTACT_APPS, Pills, TextField, Toggle, FieldError } from '../components/quote/fields.jsx';
 
 const STEPS = ['Your room', 'Your apartment', 'How to reach you'];
@@ -10,7 +11,7 @@ const STORE_KEY = 'nycflexwall-quote';
 const EMPTY = {
   wallType: 'Not sure yet', notes: '', planLater: false,
   area: '', address: '', apt: '', date: '', dateUnsure: false,
-  name: '', phone: '', app: 'WeChat', handle: '', email: '', ref: '',
+  name: '', phone: '', app: 'WeChat', handle: '', email: '', ref: '', website: '',
 };
 
 // Short code the customer can mention on the phone so we find their request fast
@@ -132,7 +133,7 @@ function Step({ n, title, children }) {
   );
 }
 
-function SendScreen({ values, file, onEdit }) {
+function SendScreen({ values, file, onEdit, sent, failed }) {
   const text = summary(values, file);
   const code = values.ref;
   const mail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(`Quote request ${code}: ${values.name.trim()}`)}&body=${encodeURIComponent(text)}`;
@@ -145,9 +146,36 @@ function SendScreen({ values, file, onEdit }) {
     <div className="grid gap-6">
       <div ref={ref} tabIndex={-1} className="outline-none">
         <p className="mb-3 inline-flex flex-wrap items-baseline gap-2 rounded-[12px] bg-brand-tint px-4 py-2.5 text-[0.95rem]">Your code <b className="text-[1.35rem] font-bold tracking-wide text-brand">{code}</b> <span className="text-muted">This is how we find your request.</span></p>
-        <h2 className="text-[1.6rem] font-bold leading-tight">Last step: send it to us</h2>
+        <h2 className="text-[1.6rem] font-bold leading-tight">{sent ? `Thanks${values.name.trim() ? `, ${values.name.trim().split(/\s+/)[0]}` : ''}! We got your request` : 'Last step: send it to us'}</h2>
       </div>
 
+      {sent ? (
+        <div className="grid gap-4">
+          {values.app === 'WeChat' && (
+            <ol className="grid gap-5">
+              <Step n="1" title="Add us on WeChat">
+                {CONTACT.wechat.qr && <img src={CONTACT.wechat.qr} alt="NYC FlexWall WeChat QR code" className="h-40 w-40 rounded-lg border border-rule" />}
+                <p className="text-muted">WeChat ID: <b className="font-semibold text-ink">{CONTACT.wechat.id}</b></p>
+                <div><CopyButton text={CONTACT.wechat.id} label="Copy WeChat ID" /></div>
+              </Step>
+              <Step n="2" title={<>In the friend request note, write <span className="text-brand">{code}</span></>}>
+                <p className="text-muted">We already have your answers. The code tells us it's you, so we can accept and send your price.</p>
+                <div><CopyButton text={code} label="Copy code" /></div>
+              </Step>
+            </ol>
+          )}
+          {values.app === 'WhatsApp' && (
+            <>
+              <p className="text-muted">We'll message you on WhatsApp at <b className="font-semibold text-ink">{values.handle.trim() || values.phone}</b> within 24 hours. Nothing else to do.</p>
+              <p className="text-[0.95rem] text-muted">Want to start the chat now? <a href={`https://wa.me/${CONTACT.whatsapp.number}?text=${encodeURIComponent(`Hi NYC FlexWall, my quote code is ${code}.`)}`} className="font-medium text-brand hover:underline">Open WhatsApp</a></p>
+            </>
+          )}
+          {values.app === 'Phone call' && <p className="text-muted">We'll call you at <b className="font-semibold text-ink">{values.phone}</b> within 24 hours ({CONTACT.hours}). Nothing else to do.</p>}
+          {values.app === 'Email' && <p className="text-muted">We'll email your price to <b className="font-semibold text-ink">{values.email}</b> within 24 hours. Nothing else to do.</p>}
+        </div>
+      ) : (
+        <>
+          {failed && <p role="alert" className="rounded-[12px] bg-red-50 px-4 py-3 text-[0.95rem] text-red-800">We couldn't send your request automatically. Your answers are safe. Please send them with one of the options below.</p>}
       {values.app === 'WeChat' && (
         <ol className="grid gap-5">
           <Step n="1" title="Add us on WeChat">
@@ -186,6 +214,9 @@ function SendScreen({ values, file, onEdit }) {
         </div>
       )}
 
+        </>
+      )}
+
       <details className="rounded-[14px] bg-sheet p-4">
         <summary className="cursor-pointer font-medium">See what we'll get</summary>
         <pre className="mt-3 whitespace-pre-wrap font-sans text-[0.95rem] leading-relaxed">{text}</pre>
@@ -205,6 +236,8 @@ export default function Quote({ draft }) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState(null); // 'sent' | 'failed' | null
   const formRef = useRef(null);
 
   useEffect(() => { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(values)); } catch { /* storage off: answers just won't survive a refresh */ } }, [values]);
@@ -212,7 +245,7 @@ export default function Quote({ draft }) {
   const set = (k) => (val) => { setValues((v) => ({ ...v, [k]: val })); setErrors((e) => ({ ...e, [k]: undefined })); };
   const bind = (k) => ({ value: values[k], onChange: (e) => set(k)(e.target.value) });
 
-  const next = (e) => {
+  const next = async (e) => {
     e.preventDefault();
     const found = validate(step, values, file);
     setErrors(found);
@@ -225,7 +258,19 @@ export default function Quote({ draft }) {
       return;
     }
     if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-    else { if (!values.ref) set('ref')(newRef()); setDone(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else {
+      if (sending) return;
+      const final = { ...values, ref: values.ref || newRef() };
+      setValues(final);
+      if (final.website) { setResult('sent'); setDone(true); return; } // filled by bots only
+      if (CONTACT.formEndpoint && result !== 'sent') {
+        setSending(true);
+        const ok = await submitQuote(final, file, summary(final, file));
+        setSending(false);
+        setResult(ok ? 'sent' : 'failed');
+      }
+      setDone(true); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
   const back = () => { setErrors({}); setStep((s) => Math.max(0, s - 1)); };
   const today = new Date().toISOString().slice(0, 10);
@@ -243,7 +288,7 @@ export default function Quote({ draft }) {
         <div className="grid max-w-[720px] gap-5">
           <div className="rounded-[20px] bg-white p-5 sm:p-7">
             {done ? (
-              <SendScreen values={values} file={file} onEdit={() => { setDone(false); setStep(2); }} />
+              <SendScreen values={values} file={file} sent={result === 'sent'} failed={result === 'failed'} onEdit={() => { setDone(false); setStep(2); }} />
             ) : (
               <form ref={formRef} onSubmit={next} noValidate className="grid gap-6">
                 <Progress step={step} />
@@ -274,6 +319,7 @@ export default function Quote({ draft }) {
 
                 {step === 2 && (
                   <div className="grid gap-4 sm:grid-cols-2">
+                    <div aria-hidden="true" className="absolute -left-[9999px]"><label htmlFor="q-website">Website</label><input id="q-website" tabIndex={-1} autoComplete="off" {...bind('website')} /></div>
                     <TextField id="q-name" label="Full name" autoComplete="name" autoCorrect="off" spellCheck={false} error={errors.name} {...bind('name')} />
                     <TextField id="q-phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone} {...bind('phone')} />
                     <TextField id="q-email" label="Email" type="email" className="sm:col-span-2" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.email} {...bind('email')} />
@@ -295,7 +341,7 @@ export default function Quote({ draft }) {
 
                 <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-5">
                   {step > 0 && <Button variant="ghost" onClick={back}>Back</Button>}
-                  <Button type="submit" className="flex-1 sm:flex-none">{step < STEPS.length - 1 ? 'Continue' : 'Review and send'}</Button>
+                  <Button type="submit" disabled={sending} aria-busy={sending} className="flex-1 sm:flex-none">{step < STEPS.length - 1 ? 'Continue' : sending ? 'Sending…' : 'Send my request'}</Button>
                 </div>
               </form>
             )}

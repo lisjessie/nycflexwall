@@ -8,6 +8,8 @@ export const CONTACT = {
   whatsapp: { display: '917-977-1359', number: '19179771359', note: 'WhatsApp · English' },
   // Fill in your WeChat ID. For a QR code, put the image in public/img/ and write e.g. './img/wechat-qr.webp'.
   wechat: { id: '[WeChat ID]', qr: '' },
+  // Google Apps Script web app URL that saves quotes to the Google Sheet and emails you. Empty = customers send it themselves.
+  formEndpoint: '',
   hours: 'Mon–Sun, 9am–8pm',
   instagram: { handle: '@nycflexwall', url: 'https://www.instagram.com/nycflexwall/' },
   area: 'All 5 NYC boroughs and Jersey City',

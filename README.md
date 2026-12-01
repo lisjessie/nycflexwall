@@ -22,3 +22,7 @@ npm run build    # makes the finished site in dist/
 
 Every change pushed to `main` is built and published automatically to GitHub Pages:
 https://lisjessie.github.io/nycflexwall/
+
+## Quote form → Google Sheet + email
+
+`apps-script/Code.gs` saves each quote as a row in a Google Sheet, puts uploaded floor plans in a Drive folder, and emails `jackflexwall@gmail.com`. Setup steps are at the top of that file. Put the Web app URL in `formEndpoint` in `src/data/site.js`. While it's empty, customers send their request themselves by WhatsApp or email.
