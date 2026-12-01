@@ -19,7 +19,7 @@ const newRef = () => `FW-${Math.floor(1000 + Math.random() * 9000)}`;
 // Which extra ID each contact app needs
 const HANDLE = {
   WeChat: { label: 'Your WeChat ID', type: 'text', key: 'WeChat ID' },
-  WhatsApp: { label: 'Your WhatsApp number', type: 'tel', key: 'WhatsApp number' },
+  WhatsApp: { label: 'WhatsApp number', hint: 'Leave blank if it’s the same as your phone.', type: 'tel', key: 'WhatsApp number', optional: true },
 };
 
 function loadSaved() {
@@ -39,7 +39,7 @@ export function validate(step, v, file) {
   if (step === 2) {
     if (!v.name.trim()) e.name = 'Add your name.';
     if (v.phone.replace(/\D/g, '').length < 7) e.phone = 'Add a phone number we can call or text.';
-    if (HANDLE[v.app] && !v.handle.trim()) e.handle = `Add ${HANDLE[v.app].label.replace('Your', 'your')}.`;
+    if (HANDLE[v.app] && !HANDLE[v.app].optional && !v.handle.trim()) e.handle = `Add ${HANDLE[v.app].label.replace('Your', 'your')}.`;
     if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Add a valid email, like name@example.com.';
   }
   return e;
@@ -57,7 +57,7 @@ export function summary(v, file) {
     ['Name', v.name],
     ['Phone', v.phone],
     ['Contact by', v.app],
-    [HANDLE[v.app]?.key, HANDLE[v.app] ? v.handle : ''],
+    [HANDLE[v.app]?.key, HANDLE[v.app] ? (v.handle.trim() || (v.app === 'WhatsApp' ? 'Same as phone' : '')) : ''],
     ['Email', v.email],
   ];
   return lines.filter(([k, val]) => k && val && String(val).trim()).map(([k, val]) => `${k}: ${val}`).join('\n');
@@ -148,7 +148,10 @@ function SendScreen({ values, file, onEdit }) {
 }
 
 export default function Quote({ draft }) {
-  const [values, setValues] = useState(() => ({ ...EMPTY, ...(loadSaved() || {}), ...Object.fromEntries(Object.entries(draft).filter(([, x]) => x)) }));
+  const [values, setValues] = useState(() => {
+    const v = { ...EMPTY, ...(loadSaved() || {}), ...Object.fromEntries(Object.entries(draft).filter(([, x]) => x)) };
+    return CONTACT_APPS.includes(v.app) ? v : { ...v, app: EMPTY.app }; // e.g. an old saved "iMessage"
+  });
   const [file, setFile] = useState(null);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
@@ -224,11 +227,20 @@ export default function Quote({ draft }) {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <TextField id="q-name" label="Full name" autoComplete="name" autoCorrect="off" spellCheck={false} error={errors.name} {...bind('name')} />
                     <TextField id="q-phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone} {...bind('phone')} />
-                    <div className="sm:col-span-2">
-                      <Pills label="Best way to reach you" name="app" options={CONTACT_APPS} value={values.app} onChange={(a) => { set('app')(a); setErrors((e) => ({ ...e, handle: undefined })); }} />
-                    </div>
-                    {handle && <TextField id="q-handle" label={handle.label} type={handle.type} className="sm:col-span-2" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.handle} {...bind('handle')} />}
                     <TextField id="q-email" label="Email" type="email" className="sm:col-span-2" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.email} {...bind('email')} />
+                    <div className="grid gap-3 sm:col-span-2">
+                      <Pills label="Best way to reach you" name="app" options={CONTACT_APPS} value={values.app} onChange={(a) => { set('app')(a); setErrors((e) => ({ ...e, handle: undefined })); }} />
+                      {handle ? (
+                        <TextField id="q-handle" label={handle.label} hint={handle.hint} type={handle.type} autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.handle} {...bind('handle')} />
+                      ) : (
+                        <p className="flex items-center gap-2 rounded-[12px] bg-sheet px-4 py-3 text-[0.95rem]" aria-live="polite">
+                          <Icon name={values.app === 'Email' ? 'mail' : 'phone'} />
+                          {values.app === 'Email'
+                            ? <span>We'll email your price to <b className="font-semibold">{values.email.trim() || 'the email above'}</b>.</span>
+                            : <span>We'll call you at <b className="font-semibold">{values.phone.trim() || 'the phone number above'}</b>, {CONTACT.hours}.</span>}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
 

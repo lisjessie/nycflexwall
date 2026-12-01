@@ -4,7 +4,7 @@ import React, { useId } from 'react';
    Every field shows its own error under the box, linked with aria-describedby. */
 
 export const WALL_CHOICES = ['Bookshelf wall', 'Plain wall', 'Not sure yet'];
-export const CONTACT_APPS = ['WeChat', 'WhatsApp', 'iMessage', 'Email', 'Phone call'];
+export const CONTACT_APPS = ['WeChat', 'WhatsApp', 'Phone call', 'Email'];
 
 export function FieldError({ id, children }) {
   if (!children) return null;
