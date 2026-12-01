@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply text-ink antialiased; font-size: 17px; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  :focus-visible { outline: 3px solid theme('colors.brand.DEFAULT'); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { body { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-wrap px-5; }
+  .eyebrow { @apply text-[0.9rem] font-semibold text-muted; }
+  .field-input { @apply w-full rounded-[10px] border border-rule bg-white px-3 py-[11px] text-base text-ink outline-none transition focus:border-brand focus:ring-[3px] focus:ring-brand/20; }
+  .field-input[aria-invalid='true'] { @apply border-red-600 focus:ring-red-600/20; }
+}
+
+/* Floor plan: the new wall draws itself in */
+.plan-draw .plan-wall { stroke-dasharray: 1; animation: plan-draw 0.7s ease-out both; }
+.plan-draw .plan-fade { animation: plan-fade 0.5s 0.35s ease-out both; }
+@keyframes plan-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes plan-fade { from { opacity: 0; } to { opacity: 1; } }

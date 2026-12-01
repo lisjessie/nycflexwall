@@ -1,0 +1,251 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CONTACT } from '../data/site.js';
+import { Button, ButtonLink, Icon } from '../components/ui.jsx';
+import { WALL_CHOICES, CONTACT_APPS, Pills, TextField, Toggle, FieldError } from '../components/quote/fields.jsx';
+
+const STEPS = ['Your room', 'Your apartment', 'How to reach you'];
+const MAX_FILE_MB = 15;
+const STORE_KEY = 'nycflexwall-quote';
+
+const EMPTY = {
+  wallType: 'Not sure yet', notes: '', planLater: false,
+  area: '', address: '', apt: '', date: '', dateUnsure: false,
+  name: '', phone: '', app: 'WeChat', handle: '', email: '', ref: '',
+};
+
+// Short code the customer can mention on the phone so we find their request fast
+const newRef = () => `FW-${Math.floor(1000 + Math.random() * 9000)}`;
+
+// Which extra ID each contact app needs
+const HANDLE = {
+  WeChat: { label: 'Your WeChat ID', type: 'text', key: 'WeChat ID' },
+  WhatsApp: { label: 'Your WhatsApp number', type: 'tel', key: 'WhatsApp number' },
+};
+
+function loadSaved() {
+  try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
+}
+
+/** Returns { field: message } for the given step. Empty object = step is valid. */
+export function validate(step, v, file) {
+  const e = {};
+  if (step === 0) {
+    if (!file && !v.planLater) e.plan = "Add your floor plan, or tick “I'll send it later”.";
+  }
+  if (step === 1) {
+    if (!v.address.trim()) e.address = 'Add your street address.';
+    if (!v.date && !v.dateUnsure) e.date = 'Pick a date, or tick “Not sure yet”.';
+  }
+  if (step === 2) {
+    if (!v.name.trim()) e.name = 'Add your name.';
+    if (v.phone.replace(/\D/g, '').length < 7) e.phone = 'Add a phone number we can call or text.';
+    if (HANDLE[v.app] && !v.handle.trim()) e.handle = `Add ${HANDLE[v.app].label.replace('Your', 'your')}.`;
+    if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Add a valid email, like name@example.com.';
+  }
+  return e;
+}
+
+export function summary(v, file) {
+  const lines = [
+    ['Reference', v.ref],
+    ['Wall type', v.wallType],
+    ['Floor plan', file ? `${file.name} (attached)` : 'Will send later on WeChat/WhatsApp'],
+    ['Notes', v.notes],
+    ['Neighborhood / zip', v.area],
+    ['Address', [v.address, v.apt && `Apt ${v.apt}`].filter(Boolean).join(', ')],
+    ['Preferred date', v.dateUnsure ? 'Not sure yet' : v.date],
+    ['Name', v.name],
+    ['Phone', v.phone],
+    ['Contact by', v.app],
+    [HANDLE[v.app]?.key, HANDLE[v.app] ? v.handle : ''],
+    ['Email', v.email],
+  ];
+  return lines.filter(([k, val]) => k && val && String(val).trim()).map(([k, val]) => `${k}: ${val}`).join('\n');
+}
+
+function Progress({ step }) {
+  return (
+    <div className="mb-6">
+      <p className="mb-2 text-[0.9rem] text-muted" aria-live="polite">Step {step + 1} of {STEPS.length}: <b className="font-semibold text-ink">{STEPS[step]}</b></p>
+      <ol className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+        {STEPS.map((s, i) => <li key={s} className={`h-1.5 rounded-full ${i <= step ? 'bg-brand' : 'bg-rule'}`} />)}
+      </ol>
+    </div>
+  );
+}
+
+function PlanUpload({ file, setFile, planLater, setPlanLater, error }) {
+  const [fileError, setFileError] = useState('');
+  const preview = useMemo(() => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+
+  const onPick = (e) => {
+    const f = e.target.files?.[0];
+    setFileError('');
+    if (!f) return;
+    if (!(f.type.startsWith('image/') || f.type === 'application/pdf')) { setFileError('That file type won’t work. Use a photo or a PDF.'); return; }
+    if (f.size > MAX_FILE_MB * 1024 * 1024) { setFileError(`That file is over ${MAX_FILE_MB} MB. Try a screenshot of the plan.`); return; }
+    setFile(f); setPlanLater(false);
+  };
+
+  return (
+    <div className="grid gap-2">
+      <span className="text-[0.85rem] font-semibold">Floor plan <span className="font-normal text-muted">Photo or PDF. Draw a line where you want the wall if you can.</span></span>
+      <div className={`flex flex-wrap items-center gap-4 rounded-[14px] border-[1.5px] border-dashed bg-white p-4 ${error || fileError ? 'border-red-600' : 'border-rule'}`}>
+        {file ? (
+          <>
+            {preview ? <img src={preview} alt="Preview of your floor plan" className="max-h-[120px] rounded-lg border border-rule" /> : <span className="rounded-lg bg-sheet px-3 py-2 text-[0.9rem]">{file.name}</span>}
+            <div className="grid gap-1">
+              <span className="text-[0.9rem] font-medium">{file.name}</span>
+              <button type="button" onClick={() => setFile(null)} className="justify-self-start text-[0.9rem] font-medium text-brand hover:underline">Remove</button>
+            </div>
+          </>
+        ) : (
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-brand/30 bg-brand/5 px-4 font-medium text-brand">
+            <Icon name="upload" /> Choose a file
+            <input type="file" accept="image/*,.pdf" onChange={onPick} className="sr-only" />
+          </label>
+        )}
+      </div>
+      <FieldError id="plan-err">{fileError || error}</FieldError>
+      {!file && <Toggle id="plan-later" checked={planLater} onChange={setPlanLater}>I'll send it later on WeChat or WhatsApp</Toggle>}
+    </div>
+  );
+}
+
+function SendScreen({ values, file, onEdit }) {
+  const [copied, setCopied] = useState('');
+  const text = summary(values, file);
+  const mail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(`Quote request ${values.ref}: ${values.name.trim()}`)}&body=${encodeURIComponent(text)}`;
+  const whatsapp = `https://wa.me/${CONTACT.whatsapp.number}?text=${encodeURIComponent(`Hi NYC FlexWall, I'd like a quote.\n\n${text}`)}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`To: ${CONTACT.email}\n\n${text}`); setCopied('Copied'); }
+    catch { setCopied('Select the text above to copy'); }
+  };
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+
+  return (
+    <div className="grid gap-5">
+      <div ref={ref} tabIndex={-1} className="outline-none">
+        <p className="mb-3 inline-flex flex-wrap items-baseline gap-2 rounded-[12px] bg-brand-tint px-4 py-2.5 text-[0.95rem]">Your reference <b className="text-[1.25rem] font-bold tracking-wide text-brand">{values.ref}</b> <span className="text-muted">Mention it if you call or text.</span></p>
+        <h2 className="text-[1.6rem] font-bold leading-tight">One more step: send it to us</h2>
+        <p className="mt-2 text-muted">
+          Online sending isn't connected yet, so pick how to send your request. It's already written for you.
+          {file && <> Please attach your floor plan, <b className="font-semibold text-ink">{file.name}</b>, before you send.</>}
+        </p>
+      </div>
+      <pre className="whitespace-pre-wrap rounded-[14px] bg-sheet p-4 font-sans text-[0.95rem] leading-relaxed">{text}</pre>
+      <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+        <ButtonLink href={whatsapp}><Icon name="whatsapp" /> Send on WhatsApp</ButtonLink>
+        <ButtonLink href={mail} variant="ghost"><Icon name="mail" /> Send by email</ButtonLink>
+        <Button variant="ghost" onClick={copy}>{copied || 'Copy details'}</Button>
+      </div>
+      <p className="text-[0.9rem] text-muted">Prefer WeChat? Copy the details and paste them into WeChat. We reply within 24 hours{values.app === 'Phone call' ? ' and call you with a price' : ''}.</p>
+      <button type="button" onClick={onEdit} className="justify-self-start text-[0.95rem] font-medium text-brand hover:underline">← Edit my answers</button>
+    </div>
+  );
+}
+
+export default function Quote({ draft }) {
+  const [values, setValues] = useState(() => ({ ...EMPTY, ...(loadSaved() || {}), ...Object.fromEntries(Object.entries(draft).filter(([, x]) => x)) }));
+  const [file, setFile] = useState(null);
+  const [step, setStep] = useState(0);
+  const [errors, setErrors] = useState({});
+  const [done, setDone] = useState(false);
+  const formRef = useRef(null);
+
+  useEffect(() => { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(values)); } catch { /* storage off: answers just won't survive a refresh */ } }, [values]);
+
+  const set = (k) => (val) => { setValues((v) => ({ ...v, [k]: val })); setErrors((e) => ({ ...e, [k]: undefined })); };
+  const bind = (k) => ({ value: values[k], onChange: (e) => set(k)(e.target.value) });
+
+  const next = (e) => {
+    e.preventDefault();
+    const found = validate(step, values, file);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      requestAnimationFrame(() => {
+        const field = formRef.current?.querySelector('[aria-invalid="true"]');
+        if (field) field.focus();
+        else formRef.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+      return;
+    }
+    if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else { if (!values.ref) set('ref')(newRef()); setDone(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  };
+  const back = () => { setErrors({}); setStep((s) => Math.max(0, s - 1)); };
+  const today = new Date().toISOString().slice(0, 10);
+  const handle = HANDLE[values.app];
+
+  return (
+    <section className="py-10 sm:py-16">
+      <div className="wrap">
+        <div className="mb-7 grid max-w-[44em] gap-2">
+          <p className="eyebrow">Free quote</p>
+          <h1 className="text-[clamp(2.2rem,5vw,3.2rem)] font-bold leading-[1.05]">Tell us about your room</h1>
+          <p className="max-w-[34em] text-[1.1rem] text-muted">Fill this in first so we can come back with a price, without asking you the same questions again. Three short steps, about 2 minutes.</p>
+        </div>
+
+        <div className="grid max-w-[720px] gap-5">
+          <div className="rounded-[20px] bg-white p-5 sm:p-7">
+            {done ? (
+              <SendScreen values={values} file={file} onEdit={() => { setDone(false); setStep(2); }} />
+            ) : (
+              <form ref={formRef} onSubmit={next} noValidate className="grid gap-6">
+                <Progress step={step} />
+
+                {step === 0 && (
+                  <>
+                    <Pills label="Which wall?" name="wallType" options={WALL_CHOICES} value={values.wallType} onChange={set('wallType')} />
+                    <PlanUpload file={file} setFile={(f) => { setFile(f); setErrors((e) => ({ ...e, plan: undefined })); }} planLater={values.planLater} setPlanLater={set('planLater')} error={errors.plan} />
+                    <div className="grid gap-1.5">
+                      <label htmlFor="q-notes" className="text-[0.85rem] font-semibold">Anything else? <span className="font-normal text-muted">Door opens left or right, sliding door, closet, panel to the ceiling</span></label>
+                      <textarea id="q-notes" rows={3} className="field-input resize-y" {...bind('notes')} />
+                    </div>
+                  </>
+                )}
+
+                {step === 1 && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField id="q-area" label="Neighborhood or zip code" className="sm:col-span-2" autoComplete="postal-code" {...bind('area')} />
+                    <TextField id="q-address" label="Street address" hint="We use it to check your building and plan the install." className="sm:col-span-2" autoComplete="street-address" autoCorrect="off" spellCheck={false} error={errors.address} {...bind('address')} />
+                    <TextField id="q-apt" label="Apartment number" autoCapitalize="characters" autoCorrect="off" spellCheck={false} {...bind('apt')} />
+                    <div className="grid content-start gap-1.5">
+                      <TextField id="q-date" label="Preferred build date" type="date" min={today} disabled={values.dateUnsure} error={errors.date} {...bind('date')} />
+                      <Toggle id="q-date-unsure" checked={values.dateUnsure} onChange={(c) => { set('dateUnsure')(c); setErrors((e) => ({ ...e, date: undefined })); }}>Not sure yet</Toggle>
+                    </div>
+                    <p className="text-[0.9rem] text-muted sm:col-span-2">Book at least 1 week ahead; 2 weeks is better at the start and end of the semester.</p>
+                  </div>
+                )}
+
+                {step === 2 && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField id="q-name" label="Full name" autoComplete="name" autoCorrect="off" spellCheck={false} error={errors.name} {...bind('name')} />
+                    <TextField id="q-phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone} {...bind('phone')} />
+                    <div className="sm:col-span-2">
+                      <Pills label="Best way to reach you" name="app" options={CONTACT_APPS} value={values.app} onChange={(a) => { set('app')(a); setErrors((e) => ({ ...e, handle: undefined })); }} />
+                    </div>
+                    {handle && <TextField id="q-handle" label={handle.label} type={handle.type} className="sm:col-span-2" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.handle} {...bind('handle')} />}
+                    <TextField id="q-email" label="Email" type="email" className="sm:col-span-2" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={errors.email} {...bind('email')} />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-5">
+                  {step > 0 && <Button variant="ghost" onClick={back}>Back</Button>}
+                  <Button type="submit" className="flex-1 sm:flex-none">{step < STEPS.length - 1 ? 'Continue' : 'Review and send'}</Button>
+                </div>
+              </form>
+            )}
+          </div>
+          <p className="px-1 text-[0.95rem] text-muted">
+            Prefer to talk first? Call <a href={`tel:${CONTACT.phoneMain.tel}`} className="font-medium text-brand hover:underline">{CONTACT.phoneMain.display}</a>
+            {' · '}中文 <a href={`tel:${CONTACT.phoneChinese.tel}`} className="font-medium text-brand hover:underline">{CONTACT.phoneChinese.display}</a>
+            {' · '}<a href={`https://wa.me/${CONTACT.whatsapp.number}`} className="font-medium text-brand hover:underline">WhatsApp</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
