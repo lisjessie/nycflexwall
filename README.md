@@ -17,3 +17,8 @@ npm run build    # makes the finished site in dist/
 - `src/data/site.js`: phone numbers, email, hours, FAQ, photos, wall types
 - `public/img/`: photos (WebP) and logo
 - `src/pages/`: Home, Gallery and Quote pages
+
+## Live site
+
+Every change pushed to `main` is built and published automatically to GitHub Pages:
+https://lisjessie.github.io/nycflexwall/
