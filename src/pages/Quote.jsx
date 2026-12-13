@@ -37,7 +37,18 @@ const EMPTY = {
 };
 
 // Short code the customer can mention on the phone so we find their request fast
-const newRef = () => `FW-${Math.floor(1000 + Math.random() * 9000)}`;
+/**
+ * Customer code: initials + date + time in New York, e.g. JL-121326-1436 (Jack Lin, Dec 13 2026, 2:36 pm).
+ * Names without English letters (e.g. 李明) start with FW instead.
+ */
+export function newRef(name, now = new Date()) {
+  const words = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().match(/[A-Z]+/g) || [];
+  const initials = words.length ? words[0][0] + (words.length > 1 ? words.at(-1)[0] : '') : 'FW';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${initials}-${p.month}${p.day}${p.year}-${p.hour}${p.minute}`;
+}
 
 // Which extra ID each contact app needs
 const HANDLE = {
@@ -309,7 +320,7 @@ export default function Quote({ draft }) {
     if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else {
       if (sending) return;
-      const final = { ...values, ref: values.ref || newRef() };
+      const final = { ...values, ref: values.ref || newRef(values.name) };
       setValues(final);
       if (final.website) { setResult('sent'); setDone(true); return; } // filled by bots only
       if (CONTACT.formEndpoint && result !== 'sent') {

@@ -100,12 +100,15 @@ function doPost(e) {
   }
 }
 
-/** Keeps the customer's code unless it's already in the Sheet; then picks a new one. */
+/** Keeps the customer's code (e.g. JL-121326-1436) unless the Sheet already has it; then adds -2, -3 … */
 function uniqueRef(sheet, wanted) {
   const last = sheet.getLastRow();
   const used = new Set(last > 1 ? sheet.getRange(2, col('Code'), last - 1, 1).getValues().map((r) => String(r[0])) : []);
-  let ref = /^FW-\d{4}$/.test(wanted || '') ? wanted : '';
-  while (!ref || used.has(ref)) ref = `FW-${Math.floor(1000 + Math.random() * 9000)}`;
+  const base = /^[A-Z]{1,2}-\d{6}-\d{4}$/.test(wanted || '')
+    ? wanted
+    : `FW-${Utilities.formatDate(new Date(), 'America/New_York', 'MMddyy-HHmm')}`;
+  let ref = base;
+  for (let n = 2; used.has(ref); n++) ref = `${base}-${n}`;
   return ref;
 }
 
