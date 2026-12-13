@@ -26,7 +26,7 @@ export function Header({ route }) {
         </nav>
         <div className="flex items-center gap-4">
           <a href={`tel:${PHONE.tel}`} className="hidden text-[0.92rem] no-underline sm:inline">{PHONE.display}</a>
-          {route !== 'quote' && <ButtonLink href="#quote" className="!px-4 !py-2 text-[0.9rem]">Get a quote</ButtonLink>}
+          {route !== 'quote' && <ButtonLink href="#quote" className="hidden !px-4 !py-2 text-[0.9rem] sm:inline-flex">Get a quote</ButtonLink>}
         </div>
       </div>
     </header>
