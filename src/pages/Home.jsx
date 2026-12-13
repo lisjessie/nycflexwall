@@ -172,43 +172,8 @@ function Faq() {
 }
 
 export function ClosingBand() {
-  // TEMP: ?band=a|b|c previews the three layouts; remove once one is picked
-  let v = 'a';
-  try { v = new URLSearchParams(window.location.search).get('band') || 'a'; } catch { /* ignore */ }
   const title = 'Ready for your own room?';
   const line = "Send your floor plan and we'll reply with a price within 24 hours.";
-
-  if (v === 'b') return (
-    <section className="border-t border-rule bg-page py-12 sm:py-20">
-      <div className="wrap">
-        <div className="rounded-[24px] border border-rule bg-white px-6 py-10 text-center shadow-[0_8px_30px_rgba(15,41,66,.08)] sm:px-10 sm:py-14">
-          <h2 className="mb-3 text-[clamp(2rem,4.4vw,3rem)] font-bold leading-[1.08]">{title}</h2>
-          <p className="mb-6 text-[1.1rem] text-muted">{line}</p>
-          <div className="mx-auto grid max-w-[340px] gap-2.5 sm:flex sm:max-w-none sm:justify-center sm:gap-3">
-            <ButtonLink href="#quote">Get a free quote</ButtonLink>
-            <ButtonLink href={`tel:${PHONE.tel}`} variant="ghost">{PHONE.display}</ButtonLink>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-
-  if (v === 'c') return (
-    <section className="border-t border-rule bg-page py-12 sm:py-20">
-      <div className="wrap grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
-        <div>
-          <h2 className="mb-3 text-[clamp(2rem,4.4vw,3rem)] font-bold leading-[1.08]">{title}</h2>
-          <p className="mb-6 text-[1.1rem] text-muted">{line}</p>
-          <div className="grid gap-2.5 sm:flex sm:gap-3">
-            <ButtonLink href="#quote">Get a free quote</ButtonLink>
-            <ButtonLink href={`tel:${PHONE.tel}`} variant="ghost">{PHONE.display}</ButtonLink>
-          </div>
-        </div>
-        <img src="./img/bookshelf-wall.webp" alt="Bookshelf wall with a closet and door" loading="lazy" className="aspect-[4/3] w-full rounded-[20px] object-cover" />
-      </div>
-    </section>
-  );
-
   return (
     <section className="bg-ink py-14 text-center text-white sm:py-20">
       <div className="wrap">
