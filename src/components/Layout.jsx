@@ -97,6 +97,12 @@ export function Footer() {
             <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={`tel:${PHONE.tel}`}>{PHONE.display}</a></li>
             <li className="flex min-h-[44px] items-center gap-4"><a className="text-ink no-underline hover:text-brand" href={`https://wa.me/${CONTACT.whatsapp.number}`}>WhatsApp</a><a className="text-ink no-underline hover:text-brand" href={`tel:${OTHER_PHONE.tel}`} aria-label={`${OTHER_PHONE.label} ${OTHER_PHONE.display}`}>{OTHER_PHONE.label}</a></li>
             <li className="flex min-h-[44px] items-center">{CONTACT.hours}</li>
+            {CONTACT.wechat.qr && (
+              <li className="flex items-center gap-3 py-2">
+                <img src={CONTACT.wechat.qr} alt="NYC FlexWall WeChat QR code" width="88" height="88" loading="lazy" className="h-[88px] w-[88px] rounded-md border border-rule bg-white" />
+                <span className="text-[0.9rem] text-muted">WeChat<br />扫码添加</span>
+              </li>
+            )}
             <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={CONTACT.instagram.url}>Instagram {CONTACT.instagram.handle}</a></li>
             <li className="flex min-h-[44px] items-center"><a className="break-all text-ink no-underline hover:text-brand" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></li>
           </ul>

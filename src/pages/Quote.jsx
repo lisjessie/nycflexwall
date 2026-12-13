@@ -150,6 +150,21 @@ function CopyButton({ text, label, variant = 'ghost' }) {
   return <Button variant={variant} onClick={copy}>{msg || label}</Button>;
 }
 
+function WeChatAdd() {
+  const { id, qr } = CONTACT.wechat;
+  return (
+    <div className="grid gap-2.5">
+      {qr && <img src={qr} alt="NYC FlexWall WeChat QR code" width="176" height="176" className="h-44 w-44 rounded-lg border border-rule bg-white" />}
+      {qr && <p className="text-[0.9rem] text-muted">On a laptop, scan it with WeChat. On this phone, save the picture, then in WeChat tap + → Scan → the photo icon. In WeChat's own browser, press and hold the code.</p>}
+      {id && <p className="text-muted">WeChat ID: <b className="font-semibold text-ink">{id}</b></p>}
+      <div className="flex flex-wrap gap-2.5">
+        {qr && <ButtonLink href={qr.replace(/\.webp$/, '.png')} download="NYC-FlexWall-WeChat.png" variant="ghost">Save QR code</ButtonLink>}
+        {id && <CopyButton text={id} label="Copy WeChat ID" />}
+      </div>
+    </div>
+  );
+}
+
 function Step({ n, title, children }) {
   return (
     <li className="grid grid-cols-[32px_1fr] gap-3">
@@ -180,9 +195,7 @@ function SendScreen({ values, file, onEdit, sent, failed }) {
           {values.app === 'WeChat' && (
             <ol className="grid gap-5">
               <Step n="1" title="Add us on WeChat">
-                {CONTACT.wechat.qr && <img src={CONTACT.wechat.qr} alt="NYC FlexWall WeChat QR code" className="h-40 w-40 rounded-lg border border-rule" />}
-                <p className="text-muted">WeChat ID: <b className="font-semibold text-ink">{CONTACT.wechat.id}</b></p>
-                <div><CopyButton text={CONTACT.wechat.id} label="Copy WeChat ID" /></div>
+                <WeChatAdd />
               </Step>
               <Step n="2" title={<>In the friend request note, write <span className="text-brand">{code}</span></>}>
                 <p className="text-muted">We already have your answers. The code tells us it's you, so we can accept and send your price.</p>
@@ -204,11 +217,9 @@ function SendScreen({ values, file, onEdit, sent, failed }) {
           {failed && <p role="alert" className="rounded-[12px] bg-red-50 px-4 py-3 text-[0.95rem] text-red-800">We couldn't send your request automatically. Your answers are safe. Please send them with one of the options below.</p>}
       {values.app === 'WeChat' && (
         <ol className="grid gap-5">
-          <Step n="1" title="Add us on WeChat">
-            {CONTACT.wechat.qr && <img src={CONTACT.wechat.qr} alt="NYC FlexWall WeChat QR code" className="h-40 w-40 rounded-lg border border-rule" />}
-            <p className="text-muted">WeChat ID: <b className="font-semibold text-ink">{CONTACT.wechat.id}</b></p>
-            <div><CopyButton text={CONTACT.wechat.id} label="Copy WeChat ID" /></div>
-          </Step>
+            <Step n="1" title="Add us on WeChat">
+                <WeChatAdd />
+              </Step>
           <Step n="2" title={<>In the friend request note, write <span className="text-brand">{code}</span></>}>
             <p className="text-muted">So we know it's you and can accept right away.</p>
             <div><CopyButton text={code} label="Copy code" /></div>

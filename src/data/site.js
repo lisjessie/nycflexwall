@@ -7,7 +7,7 @@ export const CONTACT = {
   phoneChinese: { display: '718-496-8283', tel: '+17184968283', note: '中文' },
   whatsapp: { display: '917-977-1359', number: '19179771359', note: 'WhatsApp · English' },
   // Fill in your WeChat ID. For a QR code, put the image in public/img/ and write e.g. './img/wechat-qr.webp'.
-  wechat: { id: '[WeChat ID]', qr: '' },
+  wechat: { id: '', qr: './img/wechat-qr.webp' },
   // Google Apps Script web app URL that saves quotes to the Google Sheet and emails you. Empty = customers send it themselves.
   formEndpoint: '',
   hours: 'Mon–Sun, 9am–8pm',
