@@ -259,7 +259,11 @@ function SendScreen({ values, file, onEdit, sent, failed }) {
         <pre className="mt-3 whitespace-pre-wrap font-sans text-[0.95rem] leading-relaxed">{text}</pre>
       </details>
       <p className="text-[0.9rem] text-muted">We reply within 24 hours. Can't send it? Call {PHONE.display} and say your code.</p>
-      <button type="button" onClick={onEdit} className="justify-self-start text-[0.95rem] font-medium text-brand hover:underline">← Edit my answers</button>
+      {sent ? (
+        <p className="text-[0.95rem] text-muted">Need to change something? Message us or call <a href={`tel:${PHONE.tel}`} className="font-medium text-brand hover:underline">{PHONE.display}</a> and give your code <b className="font-semibold text-ink">{code}</b>.</p>
+      ) : (
+        <button type="button" onClick={onEdit} className="justify-self-start text-[0.95rem] font-medium text-brand hover:underline">← Edit my answers</button>
+      )}
     </div>
   );
 }
@@ -277,7 +281,15 @@ export default function Quote({ draft }) {
   const [result, setResult] = useState(null); // 'sent' | 'failed' | null
   const formRef = useRef(null);
 
-  useEffect(() => { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(values)); } catch { /* storage off: answers just won't survive a refresh */ } }, [values]);
+  useEffect(() => {
+    if (result === 'sent') return;
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(values)); } catch { /* storage off: answers just won't survive a refresh */ }
+  }, [values, result]);
+  // Once we have the request, forget the draft so a new visit starts with a clean form
+  useEffect(() => {
+    if (result !== 'sent') return;
+    try { sessionStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
+  }, [result]);
 
   const set = (k) => (val) => { setValues((v) => ({ ...v, [k]: val })); setErrors((e) => ({ ...e, [k]: undefined })); };
   const bind = (k) => ({ value: values[k], onChange: (e) => set(k)(e.target.value) });
