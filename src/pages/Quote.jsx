@@ -314,9 +314,10 @@ export default function Quote({ draft }) {
       if (final.website) { setResult('sent'); setDone(true); return; } // filled by bots only
       if (CONTACT.formEndpoint && result !== 'sent') {
         setSending(true);
-        const ok = await submitQuote(final, file, summary(final, file));
+        const res = await submitQuote(final, file, summary(final, file));
         setSending(false);
-        setResult(ok ? 'sent' : 'failed');
+        if (res.ok && res.ref && res.ref !== final.ref) setValues((v) => ({ ...v, ref: res.ref })); // the Sheet picked a new code
+        setResult(res.ok ? 'sent' : 'failed');
       }
       setDone(true); window.scrollTo({ top: 0, behavior: 'smooth' });
     }
