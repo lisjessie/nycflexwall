@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/site.js';
 import { Button, ButtonLink, Icon } from '../components/ui.jsx';
+import { PHONE, OTHER_PHONE } from '../lib/lang.js';
 import { submitQuote } from '../lib/submit.js';
 import { WALL_CHOICES, CONTACT_APPS, Pills, TextField, Toggle, FieldError } from '../components/quote/fields.jsx';
 
@@ -221,7 +222,7 @@ function SendScreen({ values, file, onEdit, sent, failed }) {
         <summary className="cursor-pointer font-medium">See what we'll get</summary>
         <pre className="mt-3 whitespace-pre-wrap font-sans text-[0.95rem] leading-relaxed">{text}</pre>
       </details>
-      <p className="text-[0.9rem] text-muted">We reply within 24 hours. Can't send it? Call {CONTACT.phoneMain.display} or 中文 {CONTACT.phoneChinese.display} and say your code.</p>
+      <p className="text-[0.9rem] text-muted">We reply within 24 hours. Can't send it? Call {PHONE.display} and say your code.</p>
       <button type="button" onClick={onEdit} className="justify-self-start text-[0.95rem] font-medium text-brand hover:underline">← Edit my answers</button>
     </div>
   );
@@ -347,9 +348,9 @@ export default function Quote({ draft }) {
             )}
           </div>
           <p className="px-1 text-[0.95rem] text-muted">
-            Prefer to talk first? Call <a href={`tel:${CONTACT.phoneMain.tel}`} className="font-medium text-brand hover:underline">{CONTACT.phoneMain.display}</a>
-            {' · '}中文 <a href={`tel:${CONTACT.phoneChinese.tel}`} className="font-medium text-brand hover:underline">{CONTACT.phoneChinese.display}</a>
+            Prefer to talk first? Call <a href={`tel:${PHONE.tel}`} className="font-medium text-brand hover:underline">{PHONE.display}</a>
             {' · '}<a href={`https://wa.me/${CONTACT.whatsapp.number}`} className="font-medium text-brand hover:underline">WhatsApp</a>
+            {' · '}<a href={`tel:${OTHER_PHONE.tel}`} aria-label={`${OTHER_PHONE.label} ${OTHER_PHONE.display}`} className="font-medium text-brand hover:underline">{OTHER_PHONE.label}</a>
           </p>
         </div>
       </div>

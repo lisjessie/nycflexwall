@@ -2,6 +2,7 @@ import React from 'react';
 import { CONTACT, WALL_TYPES, PEOPLE, STEPS, PHOTOS, FAQ } from '../data/site.js';
 import { ButtonLink, SectionHead, Check, Icon } from '../components/ui.jsx';
 import FloorPlanDemo from '../components/FloorPlanDemo.jsx';
+import { PHONE } from '../lib/lang.js';
 import QuoteStart from '../components/QuoteStart.jsx';
 import Reviews from '../components/Reviews.jsx';
 
@@ -25,7 +26,7 @@ function Hero() {
           </p>
           <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <ButtonLink href="#quote">Get a free quote <Icon name="arrow" /></ButtonLink>
-            <ButtonLink href={`tel:${CONTACT.phoneMain.tel}`} variant="ghost"><Icon name="phone" />{CONTACT.phoneMain.display}</ButtonLink>
+            <ButtonLink href={`tel:${PHONE.tel}`} variant="ghost"><Icon name="phone" />{PHONE.display}</ButtonLink>
           </div>
           <ul className="mt-6 grid gap-2.5 border-t border-rule pt-5 text-[0.95rem] sm:flex sm:flex-wrap sm:gap-x-6">
             {facts.map(([icon, text]) => (
@@ -121,7 +122,6 @@ function How() {
         </ol>
         <div className="mt-9 grid gap-2.5 sm:flex sm:gap-3">
           <ButtonLink href="#quote">Start my quote</ButtonLink>
-          <ButtonLink href={`tel:${CONTACT.phoneChinese.tel}`} variant="ghost">中文 {CONTACT.phoneChinese.display}</ButtonLink>
         </div>
       </div>
     </section>
@@ -179,7 +179,7 @@ export function ClosingBand() {
         <p className="mb-6 text-[1.1rem] text-muted">Send your floor plan and we'll reply with a price within 24 hours.</p>
         <div className="mx-auto grid max-w-[340px] gap-2.5 sm:flex sm:max-w-none sm:justify-center sm:gap-3">
           <ButtonLink href="#quote">Get a free quote</ButtonLink>
-          <ButtonLink href={`tel:${CONTACT.phoneMain.tel}`} variant="ghost">{CONTACT.phoneMain.display}</ButtonLink>
+          <ButtonLink href={`tel:${PHONE.tel}`} variant="ghost">{PHONE.display}</ButtonLink>
         </div>
       </div>
     </div>

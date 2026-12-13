@@ -1,4 +1,5 @@
 import React from 'react';
+import { PHONE, OTHER_PHONE } from '../lib/lang.js';
 import { CONTACT, TRUST } from '../data/site.js';
 import { ButtonLink, Icon } from './ui.jsx';
 
@@ -24,7 +25,7 @@ export function Header({ route }) {
           ))}
         </nav>
         <div className="flex items-center gap-4">
-          <a href={`tel:${CONTACT.phoneMain.tel}`} className="hidden text-[0.92rem] no-underline sm:inline">{CONTACT.phoneMain.display}</a>
+          <a href={`tel:${PHONE.tel}`} className="hidden text-[0.92rem] no-underline sm:inline">{PHONE.display}</a>
           {route !== 'quote' && <ButtonLink href="#quote" className="!px-4 !py-2 text-[0.9rem]">Get a quote</ButtonLink>}
         </div>
       </div>
@@ -40,7 +41,7 @@ export function MobileBar({ hidden }) {
       className={`fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-2.5 border-t border-rule bg-page/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl transition-transform sm:hidden ${hidden ? 'translate-y-[110%]' : ''}`}
     >
       <ButtonLink href="#quote" className="min-h-[48px]">Get a quote</ButtonLink>
-      <ButtonLink href={`tel:${CONTACT.phoneMain.tel}`} variant="white" className="min-h-[48px]">Call</ButtonLink>
+      <ButtonLink href={`tel:${PHONE.tel}`} variant="white" className="min-h-[48px]">Call</ButtonLink>
     </nav>
   );
 }
@@ -93,9 +94,8 @@ export function Footer() {
         <div>
           <h4 className="mb-1 text-[0.8rem] font-semibold uppercase tracking-[0.06em]">Contact</h4>
           <ul>
-            <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={`tel:${CONTACT.phoneMain.tel}`}>{CONTACT.phoneMain.display}</a>&nbsp;(English)</li>
-            <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={`https://wa.me/${CONTACT.whatsapp.number}`}>WhatsApp {CONTACT.whatsapp.display}</a></li>
-            <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={`tel:${CONTACT.phoneChinese.tel}`}>{CONTACT.phoneChinese.display}</a>&nbsp;(中文)</li>
+            <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={`tel:${PHONE.tel}`}>{PHONE.display}</a></li>
+            <li className="flex min-h-[44px] items-center gap-4"><a className="text-ink no-underline hover:text-brand" href={`https://wa.me/${CONTACT.whatsapp.number}`}>WhatsApp</a><a className="text-ink no-underline hover:text-brand" href={`tel:${OTHER_PHONE.tel}`} aria-label={`${OTHER_PHONE.label} ${OTHER_PHONE.display}`}>{OTHER_PHONE.label}</a></li>
             <li className="flex min-h-[44px] items-center">{CONTACT.hours}</li>
             <li className="flex min-h-[44px] items-center"><a className="text-ink no-underline hover:text-brand" href={CONTACT.instagram.url}>Instagram {CONTACT.instagram.handle}</a></li>
             <li className="flex min-h-[44px] items-center"><a className="break-all text-ink no-underline hover:text-brand" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></li>
