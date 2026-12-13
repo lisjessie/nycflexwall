@@ -8,6 +8,7 @@ const variants = {
   primary: 'bg-brand text-white border border-brand hover:bg-brand-hover',
   ghost: 'bg-transparent text-brand border border-brand hover:bg-brand/5',
   white: 'bg-white text-brand border border-brand hover:bg-brand/5',
+  onDark: 'bg-transparent text-white border border-white/50 hover:bg-white/10',
 };
 
 export function Button({ variant = 'primary', className = '', ...props }) {

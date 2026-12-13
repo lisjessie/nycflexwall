@@ -7,7 +7,6 @@ const NAV = [
   ['#walls', 'Walls'],
   ['#how', 'How it works'],
   ['#gallery', 'Gallery'],
-  ['#faq', 'Questions'],
 ];
 
 export function Logo({ className = 'h-6 sm:h-7' }) {
