@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PLANS } from '../data/site.js';
 import { Icon } from './ui.jsx';
 
-const BG = '#ebebef', LINE = '#1d1d1f', BLUE = '#0066cc', LABEL = '#626267';
+const BG = '#eef2f7', LINE = '#0f2942', BLUE = '#1d63dc', LABEL = '#526178';
 const ORDER = Object.keys(PLANS);
 const CYCLE_MS = 7000; // time each example stays on screen while it plays by itself
 
@@ -65,7 +65,7 @@ export default function FloorPlanDemo() {
 
   return (
     <div ref={box} className="rounded-[18px] border border-rule bg-sheet p-3 sm:p-[18px]">
-      <div role="group" aria-label="Choose an example" className="mb-3.5 grid grid-cols-3 gap-1 rounded-[10px] bg-[#dcdce1] p-[3px]">
+      <div role="group" aria-label="Choose an example" className="mb-3.5 grid grid-cols-3 gap-1 rounded-[10px] bg-[#dde3ea] p-[3px]">
         {ORDER.map((k, n) => (
           <button
             key={k}

@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        page: '#f5f5f7',   // page background (soft, not pure white)
-        sheet: '#ebebef',  // alternating sections, plan box
-        ink: '#1d1d1f',    // headings and body text
-        muted: '#626267',  // secondary text, passes 4.5:1 on page and sheet
-        rule: '#d2d2d7',   // borders
-        brand: { DEFAULT: '#0066cc', hover: '#0071e3', light: '#9ccaff', tint: '#dbeafe' },
+        page: '#f9fafb',   // 60%: crisp off-white background
+        sheet: '#eef2f7',  // alternating sections, plan box
+        ink: '#0f2942',    // 30%: deep navy text and dark bands
+        muted: '#526178',  // secondary text, 6:1 on page, 5.6:1 on sheet
+        rule: '#d6dde6',   // borders
+        brand: { DEFAULT: '#1d63dc', hover: '#1853bd', light: '#a9c4f5', tint: '#dde8fb' }, // accent / calls to action
       },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Helvetica Neue"', 'Helvetica', 'Arial', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],

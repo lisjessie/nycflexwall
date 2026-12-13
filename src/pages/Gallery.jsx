@@ -51,7 +51,7 @@ export default function Gallery() {
           </div>
 
           {used.length > 2 && (
-            <div role="group" aria-label="Filter photos" className="mb-6 grid max-w-[560px] grid-cols-2 gap-1 rounded-[10px] bg-[#dcdce1] p-[3px] sm:flex">
+            <div role="group" aria-label="Filter photos" className="mb-6 grid max-w-[560px] grid-cols-2 gap-1 rounded-[10px] bg-[#dde3ea] p-[3px] sm:flex">
               {used.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`min-h-[44px] flex-1 rounded-lg px-3 text-[0.85rem] font-medium ${filter === k ? 'bg-white shadow-[0_1px_3px_rgba(0,0,0,.12)]' : ''}`}>{label}</button>
               ))}

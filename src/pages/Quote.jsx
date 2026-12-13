@@ -6,11 +6,32 @@ import { submitQuote } from '../lib/submit.js';
 import { WALL_CHOICES, CONTACT_APPS, Pills, TextField, Toggle, FieldError } from '../components/quote/fields.jsx';
 
 const STEPS = ['Your room', 'Your apartment', 'How to reach you'];
-const MAX_FILE_MB = 15;
+const MAX_FILE_MB = 10; // largest floor plan we accept, after shrinking
+const SHRINK_OVER_MB = 1.5; // photos bigger than this are resized before upload
+const MAX_EDGE_PX = 2400; // plenty to read a floor plan
+
+/** Resizes a big photo to MAX_EDGE_PX as a JPEG. Returns the original if the browser can't read it (e.g. HEIC on Chrome). */
+async function shrinkImage(file) {
+  if (!file.type.startsWith('image/') || file.size <= SHRINK_OVER_MB * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE_PX / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
 const STORE_KEY = 'nycflexwall-quote';
 
 const EMPTY = {
-  wallType: 'Not sure yet', notes: '', planLater: false,
+  wallType: 'Not sure yet', notes: '',
   area: '', address: '', apt: '', date: '', dateUnsure: false,
   name: '', phone: '', app: 'WeChat', handle: '', email: '', ref: '', website: '',
 };
@@ -32,7 +53,7 @@ function loadSaved() {
 export function validate(step, v, file) {
   const e = {};
   if (step === 0) {
-    if (!file && !v.planLater) e.plan = "Add your floor plan, or tick “I'll send it later”.";
+    if (!file) e.plan = 'Add your floor plan. A clear photo of it works too.';
   }
   if (step === 1) {
     if (!v.address.trim()) e.address = 'Add your street address.';
@@ -51,7 +72,7 @@ export function summary(v, file) {
   const lines = [
     ['Reference', v.ref],
     ['Wall type', v.wallType],
-    ['Floor plan', file ? `${file.name} (attached)` : 'Will send later on WeChat/WhatsApp'],
+    ['Floor plan', file ? `${file.name} (attached)` : 'Missing'],
     ['Notes', v.notes],
     ['Neighborhood / zip', v.area],
     ['Address', [v.address, v.apt && `Apt ${v.apt}`].filter(Boolean).join(', ')],
@@ -76,23 +97,28 @@ function Progress({ step }) {
   );
 }
 
-function PlanUpload({ file, setFile, planLater, setPlanLater, error }) {
+function PlanUpload({ file, setFile, error }) {
   const [fileError, setFileError] = useState('');
+  const [busy, setBusy] = useState(false);
   const preview = useMemo(() => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
-  const onPick = (e) => {
-    const f = e.target.files?.[0];
+  const onPick = async (e) => {
+    const picked = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again after Remove
     setFileError('');
-    if (!f) return;
-    if (!(f.type.startsWith('image/') || f.type === 'application/pdf')) { setFileError('That file type won’t work. Use a photo or a PDF.'); return; }
-    if (f.size > MAX_FILE_MB * 1024 * 1024) { setFileError(`That file is over ${MAX_FILE_MB} MB. Try a screenshot of the plan.`); return; }
-    setFile(f); setPlanLater(false);
+    if (!picked) return;
+    if (!(picked.type.startsWith('image/') || picked.type === 'application/pdf')) { setFileError('That file type won’t work. Use a photo, a screenshot or a PDF.'); return; }
+    setBusy(true);
+    const f = await shrinkImage(picked);
+    setBusy(false);
+    if (f.size > MAX_FILE_MB * 1024 * 1024) { setFileError(`That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is ${MAX_FILE_MB} MB, so try a screenshot of the plan.`); return; }
+    setFile(f);
   };
 
   return (
     <div className="grid gap-2">
-      <span className="text-[0.85rem] font-semibold">Floor plan <span className="font-normal text-muted">Photo or PDF. Draw a line where you want the wall if you can.</span></span>
+      <span className="text-[0.85rem] font-semibold">Floor plan <span className="font-normal text-muted">Photo, screenshot or PDF, up to {MAX_FILE_MB} MB. Draw a line where you want the wall if you can.</span></span>
       <div className={`flex flex-wrap items-center gap-4 rounded-[14px] border-[1.5px] border-dashed bg-white p-4 ${error || fileError ? 'border-red-600' : 'border-rule'}`}>
         {file ? (
           <>
@@ -104,13 +130,12 @@ function PlanUpload({ file, setFile, planLater, setPlanLater, error }) {
           </>
         ) : (
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-brand/30 bg-brand/5 px-4 font-medium text-brand">
-            <Icon name="upload" /> Choose a file
-            <input type="file" accept="image/*,.pdf" onChange={onPick} className="sr-only" />
+            <Icon name="upload" /> {busy ? 'Preparing…' : 'Choose a file'}
+            <input type="file" accept="image/*,.pdf" onChange={onPick} disabled={busy} aria-describedby="plan-err" className="sr-only" />
           </label>
         )}
       </div>
       <FieldError id="plan-err">{fileError || error}</FieldError>
-      {!file && <Toggle id="plan-later" checked={planLater} onChange={setPlanLater}>I'll send it later on WeChat or WhatsApp</Toggle>}
     </div>
   );
 }
@@ -297,7 +322,7 @@ export default function Quote({ draft }) {
                 {step === 0 && (
                   <>
                     <Pills label="Which wall?" name="wallType" options={WALL_CHOICES} value={values.wallType} onChange={set('wallType')} />
-                    <PlanUpload file={file} setFile={(f) => { setFile(f); setErrors((e) => ({ ...e, plan: undefined })); }} planLater={values.planLater} setPlanLater={set('planLater')} error={errors.plan} />
+                    <PlanUpload file={file} setFile={(f) => { setFile(f); setErrors((e) => ({ ...e, plan: undefined })); }} error={errors.plan} />
                     <div className="grid gap-1.5">
                       <label htmlFor="q-notes" className="text-[0.85rem] font-semibold">Anything else? <span className="font-normal text-muted">Door opens left or right, sliding door, closet, panel to the ceiling</span></label>
                       <textarea id="q-notes" rows={3} className="field-input resize-y" {...bind('notes')} />

@@ -43,13 +43,13 @@ function Hero() {
 function PlainWallDrawing() {
   return (
     <svg viewBox="0 0 640 400" role="img" aria-label="Drawing of a smooth white panel wall with a door" className="block aspect-[16/10] w-full">
-      <rect width="640" height="400" fill="#ebebef" />
-      <path d="M0 330H640" stroke="#d2d2d7" strokeWidth="2" />
-      <rect x="70" y="60" width="500" height="270" fill="#fff" stroke="#c7c7cc" strokeWidth="2" />
-      <path d="M195 60V330M445 60V330" stroke="#e1e1e6" strokeWidth="2" />
-      <rect x="280" y="120" width="82" height="210" fill="#f5f5f7" stroke="#c7c7cc" strokeWidth="2" />
-      <circle cx="350" cy="232" r="5" fill="#8e8e93" />
-      <text x="320" y="372" textAnchor="middle" fontSize="15" fill="#626267" fontFamily="-apple-system, Helvetica, Arial, sans-serif">Photos coming soon</text>
+      <rect width="640" height="400" fill="#eef2f7" />
+      <path d="M0 330H640" stroke="#d6dde6" strokeWidth="2" />
+      <rect x="70" y="60" width="500" height="270" fill="#fff" stroke="#c3ccd8" strokeWidth="2" />
+      <path d="M195 60V330M445 60V330" stroke="#e3e8ef" strokeWidth="2" />
+      <rect x="280" y="120" width="82" height="210" fill="#f9fafb" stroke="#c3ccd8" strokeWidth="2" />
+      <circle cx="350" cy="232" r="5" fill="#8a96a8" />
+      <text x="320" y="372" textAnchor="middle" fontSize="15" fill="#526178" fontFamily="-apple-system, Helvetica, Arial, sans-serif">Photos coming soon</text>
     </svg>
   );
 }
