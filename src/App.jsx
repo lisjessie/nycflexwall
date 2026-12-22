@@ -3,11 +3,12 @@ import { Header, Footer, MobileBar, CallPrompt } from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
 import Gallery from './pages/Gallery.jsx';
 import Quote from './pages/Quote.jsx';
+import Privacy from './pages/Privacy.jsx';
 import { CONTACT } from './data/site.js';
 
-/* Pages live on the URL hash (#gallery, #quote) so the site works as one static file.
+/* Pages live on the URL hash (#gallery, #quote, #privacy) so the site works as one static file.
    Any other hash (#walls, #faq…) is a section of the home page. */
-const PAGES = { gallery: 'Gallery · NYC FlexWall', quote: 'Get a free quote · NYC FlexWall' };
+const PAGES = { gallery: 'Gallery · NYC FlexWall', quote: 'Get a free quote · NYC FlexWall', privacy: 'Privacy · NYC FlexWall' };
 const readRoute = () => decodeURIComponent(window.location.hash.slice(1));
 
 export default function App() {
@@ -66,6 +67,7 @@ export default function App() {
         <span id="top" />
         {page === 'home' && <Home draft={draft} onStartQuote={startQuote} />}
         {page === 'gallery' && <Gallery />}
+        {page === 'privacy' && <Privacy />}
         {page === 'quote' && <Quote key={JSON.stringify(draft)} draft={draft} />}
       </main>
       <Footer />

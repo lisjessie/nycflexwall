@@ -109,7 +109,7 @@ export function Footer() {
       </div>
       <div className="wrap flex flex-col justify-between gap-2 border-t border-rule py-4 text-[0.82rem] sm:flex-row">
         <span>© {new Date().getFullYear()} NYC FlexWall</span>
-        <span>[Insurance and licence details]</span>
+        <a href="#privacy" className="-my-3 inline-flex min-h-[44px] items-center self-start text-muted no-underline hover:text-brand">Privacy</a>
       </div>
     </footer>
   );

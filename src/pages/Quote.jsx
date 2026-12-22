@@ -5,7 +5,7 @@ import { PHONE, OTHER_PHONE } from '../lib/lang.js';
 import { submitQuote } from '../lib/submit.js';
 import { WALL_CHOICES, CONTACT_APPS, Pills, TextField, Toggle, FieldError } from '../components/quote/fields.jsx';
 
-const STEPS = ['Your room', 'Your apartment', 'How to reach you'];
+const STEPS = ['Your wall', 'Your apartment', 'How to reach you'];
 const MAX_FILE_MB = 10; // largest floor plan we accept, after shrinking
 const SHRINK_OVER_MB = 1.5; // photos bigger than this are resized before upload
 const MAX_EDGE_PX = 2400; // plenty to read a floor plan
@@ -64,11 +64,11 @@ function loadSaved() {
 export function validate(step, v, file) {
   const e = {};
   if (step === 0) {
-    if (!file) e.plan = 'Add your floor plan. A clear photo of it works too.';
+    if (!v.date && !v.dateUnsure) e.date = 'Pick a date, or tick “Not sure yet”.';
   }
   if (step === 1) {
+    if (!file) e.plan = 'Add your floor plan. A photo of a hand sketch works too.';
     if (!v.address.trim()) e.address = 'Add your street address.';
-    if (!v.date && !v.dateUnsure) e.date = 'Pick a date, or tick “Not sure yet”.';
   }
   if (step === 2) {
     if (!v.name.trim()) e.name = 'Add your name.';
@@ -147,6 +147,7 @@ function PlanUpload({ file, setFile, error }) {
         )}
       </div>
       <FieldError id="plan-err">{fileError || error}</FieldError>
+      {!file && <p className="text-[0.9rem] text-muted">Don’t have one? Check your apartment listing, or sketch the room on paper and take a photo.</p>}
     </div>
   );
 }
@@ -357,25 +358,27 @@ export default function Quote({ draft }) {
                 {step === 0 && (
                   <>
                     <Pills label="Which wall?" name="wallType" options={WALL_CHOICES} value={values.wallType} onChange={set('wallType')} />
-                    <PlanUpload file={file} setFile={(f) => { setFile(f); setErrors((e) => ({ ...e, plan: undefined })); }} error={errors.plan} />
-                    <div className="grid gap-1.5">
-                      <label htmlFor="q-notes" className="text-[0.85rem] font-semibold">Anything else? <span className="font-normal text-muted">Door opens left or right, sliding door, closet, panel to the ceiling</span></label>
-                      <textarea id="q-notes" rows={3} className="field-input resize-y" {...bind('notes')} />
+                    <TextField id="q-area" label="Neighborhood or zip code" placeholder="e.g. Long Island City" autoComplete="postal-code" {...bind('area')} />
+                    <div className="grid content-start gap-1.5">
+                      <TextField id="q-date" label="Preferred build date" type="date" min={today} disabled={values.dateUnsure} error={errors.date} {...bind('date')} />
+                      <Toggle id="q-date-unsure" checked={values.dateUnsure} onChange={(c) => { set('dateUnsure')(c); setErrors((e) => ({ ...e, date: undefined })); }}>Not sure yet</Toggle>
+                      <p className="text-[0.9rem] text-muted">Book at least 1 week ahead; 2 weeks is better at the start and end of the semester.</p>
                     </div>
                   </>
                 )}
 
                 {step === 1 && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField id="q-area" label="Neighborhood or zip code" className="sm:col-span-2" autoComplete="postal-code" {...bind('area')} />
-                    <TextField id="q-address" label="Street address" hint="We use it to check your building and plan the install." className="sm:col-span-2" autoComplete="street-address" autoCorrect="off" spellCheck={false} error={errors.address} {...bind('address')} />
-                    <TextField id="q-apt" label="Apartment number" autoCapitalize="characters" autoCorrect="off" spellCheck={false} {...bind('apt')} />
-                    <div className="grid content-start gap-1.5">
-                      <TextField id="q-date" label="Preferred build date" type="date" min={today} disabled={values.dateUnsure} error={errors.date} {...bind('date')} />
-                      <Toggle id="q-date-unsure" checked={values.dateUnsure} onChange={(c) => { set('dateUnsure')(c); setErrors((e) => ({ ...e, date: undefined })); }}>Not sure yet</Toggle>
+                  <>
+                    <PlanUpload file={file} setFile={(f) => { setFile(f); setErrors((e) => ({ ...e, plan: undefined })); }} error={errors.plan} />
+                    <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+                      <TextField id="q-address" label="Street address" hint="To check your building and plan the install." autoComplete="street-address" autoCorrect="off" spellCheck={false} error={errors.address} {...bind('address')} />
+                      <TextField id="q-apt" label="Apartment number" autoCapitalize="characters" autoCorrect="off" spellCheck={false} {...bind('apt')} />
                     </div>
-                    <p className="text-[0.9rem] text-muted sm:col-span-2">Book at least 1 week ahead; 2 weeks is better at the start and end of the semester.</p>
-                  </div>
+                    <div className="grid gap-1.5">
+                      <label htmlFor="q-notes" className="text-[0.85rem] font-semibold">Anything else? <span className="font-normal text-muted">Optional. Door opens left or right, sliding door, closet, panel to the ceiling</span></label>
+                      <textarea id="q-notes" rows={3} className="field-input resize-y" {...bind('notes')} />
+                    </div>
+                  </>
                 )}
 
                 {step === 2 && (
@@ -402,8 +405,9 @@ export default function Quote({ draft }) {
 
                 <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-5">
                   {step > 0 && <Button variant="ghost" onClick={back}>Back</Button>}
-                  <Button type="submit" disabled={sending} aria-busy={sending} className="flex-1 sm:flex-none">{step < STEPS.length - 1 ? 'Continue' : sending ? 'Sending…' : 'Send my request'}</Button>
+                  <Button type="submit" disabled={sending} aria-busy={sending} className="flex-1 sm:flex-none">{step < STEPS.length - 1 ? 'Continue' : sending ? 'Sending…' : CONTACT.formEndpoint ? 'Send my request' : 'Next: send it to us'}</Button>
                 </div>
+                {step === STEPS.length - 1 && <p className="text-[0.9rem] text-muted">We use your details to price and plan your wall. <a href="#privacy" className="font-medium text-brand hover:underline">Privacy</a></p>}
               </form>
             )}
           </div>
